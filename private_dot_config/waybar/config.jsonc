@@ -1,0 +1,105 @@
+// waybar config (i3bar + i3blocks から移植)
+{
+    "layer": "top",
+    "position": "top",
+    "height": 26,
+    "spacing": 4,
+
+    "modules-left": ["custom/workspaces"],
+    "modules-center": ["niri/window"],
+    "modules-right": [
+        "custom/voice_status",
+        "custom/claude_usage",
+        "network#ip",
+        "custom/vpn",
+        "network",
+        "disk",
+        "memory",
+        "cpu",
+        "custom/gpu",
+        "load",
+        "backlight",
+        "pulseaudio",
+        "battery",
+        "clock"
+    ],
+
+    "custom/workspaces": {
+        "exec": "~/.config/waybar/niri-workspaces.sh",
+        "return-type": "json",
+        "format": "{}"
+    },
+
+    // waybar 0.11 未満では使えない (Ubuntu 24.04 の apt 版は 0.10)。表示されないだけで害はない
+    "niri/window": {
+        "max-length": 60
+    },
+
+    // i3blocks 用の自作スクリプトをそのまま流用 (リポジトリ外: ~/.config/i3blocks/)
+    "custom/voice_status": {
+        "exec": "~/.config/i3blocks/voice_status_block.sh",
+        "interval": 1
+    },
+    "custom/claude_usage": {
+        "exec": "~/.config/i3blocks/claude_usage.py",
+        "interval": 60
+    },
+    // i3blocks-contrib のスクリプトも 1 行目がそのまま表示される
+    "custom/vpn": {
+        "exec": "~/.local/share/i3blocks-contrib/nm-vpn/nm-vpn",
+        "format": "VPN: {}",
+        "interval": 5
+    },
+    "custom/gpu": {
+        "exec": "~/.local/share/i3blocks-contrib/gpu-load/gpu-load",
+        "format": "GPU {}",
+        "interval": 10
+    },
+
+    "network#ip": {
+        "format": "IP:{ipaddr}",
+        "format-disconnected": "",
+        "interval": 5
+    },
+    "network": {
+        "format-wifi": " {essid} {signalStrength}%  {bandwidthDownBytes}  {bandwidthUpBytes}",
+        "format-ethernet": " {bandwidthDownBytes}  {bandwidthUpBytes}",
+        "format-disconnected": "offline",
+        "interval": 2
+    },
+    "disk": {
+        "path": "/",
+        "format": " {percentage_used}% Used:{used} Free:{free}",
+        "interval": 10
+    },
+    "memory": {
+        "format": " {used:0.1f}G : {percentage}%",
+        "interval": 1
+    },
+    "cpu": {
+        "format": " {usage}%",
+        "interval": 1
+    },
+    "load": {
+        "format": " {load1}",
+        "interval": 1
+    },
+    "backlight": {
+        "format": "☀ {percent}%"
+    },
+    "pulseaudio": {
+        "format": " {volume}%",
+        "format-muted": " mute",
+        "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+    },
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-icons": ["", "", "", "", ""],
+        "states": { "warning": 21 }
+    },
+    "clock": {
+        "format": " {:%m/%d(%a) %H:%M:%S}",
+        "interval": 1
+    }
+}

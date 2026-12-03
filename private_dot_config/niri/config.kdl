@@ -1,0 +1,305 @@
+// niri config (i3/config から移植)
+// リファレンス: https://niri-wm.github.io/niri/
+// 構文チェック: niri validate
+// 保存すると自動でリロードされる (i3 の $mod+Shift+c 相当は不要)
+
+// ---------------------------------------------------------------
+// 入力
+// ---------------------------------------------------------------
+input {
+    // i3 と同じく Alt を Mod にする (niri 25.05+)
+    mod-key "Alt"
+    mod-key-nested "Super"
+
+    keyboard {
+        xkb {
+            layout "us"
+            // i3: setxkbmap -option 'ctrl:nocaps,shift:both_capslock_cancel'
+            options "ctrl:nocaps,shift:both_capslock_cancel"
+        }
+    }
+
+    touchpad {
+        tap
+    }
+
+    // 新しいウィンドウにフォーカスを奪わせすぎない
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+// ---------------------------------------------------------------
+// ディスプレイ
+// `niri msg outputs` で名前とモードを確認して調整する
+// ---------------------------------------------------------------
+// i3: xrandr --output eDP1 --scale 0.8x0.8 (= 表示を 1.25 倍) 相当
+output "eDP-1" {
+    scale 1.25
+    // HDMI の下に置く (monitor_detect.sh の --above eDP1 相当)
+    // y は HDMI 側の論理解像度の高さに合わせる (4K を scale 2 なら 1080)
+    position x=0 y=1080
+}
+
+output "HDMI-A-1" {
+    position x=0 y=0
+}
+
+// ---------------------------------------------------------------
+// レイアウト
+// ---------------------------------------------------------------
+layout {
+    // i3: gaps inner 9
+    gaps 9
+
+    // i3: gaps outer 3
+    struts {
+        left 3
+        right 3
+        top 3
+        bottom 3
+    }
+
+    center-focused-column "never"
+
+    // Mod+R で順番に切り替わる列幅。4K なら 1/4 も入れておくと便利
+    preset-column-widths {
+        proportion 0.25
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    // 新しいウィンドウの幅。4K で 3 列並べたいなら 0.33333 に
+    default-column-width { proportion 0.5; }
+
+    preset-window-heights {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    focus-ring {
+        width 2
+        active-color "#8fa1b3"
+        inactive-color "#3f4751"
+    }
+
+    border {
+        off
+    }
+
+    tab-indicator {
+        active-color "#8fa1b3"
+        inactive-color "#3f4751"
+    }
+}
+
+prefer-no-csd
+
+screenshot-path "~/Pictures/Screenshots/Screenshot_%Y%m%d%H%M%S.png"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+// ---------------------------------------------------------------
+// 環境変数
+// ---------------------------------------------------------------
+environment {
+    // Electron (Slack 等) を Wayland ネイティブで動かす
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    // fcitx5: Wayland ネイティブアプリは text-input で直接つながる。
+    // X11 (Xwayland) アプリと Qt 向けにだけ設定する
+    XMODIFIERS "@im=fcitx"
+    QT_IM_MODULE "fcitx"
+    QT_QPA_PLATFORM "wayland;xcb"
+}
+
+// ---------------------------------------------------------------
+// 起動時に実行するもの (i3 の exec 相当)
+// ---------------------------------------------------------------
+spawn-at-startup "waybar"
+spawn-at-startup "swaybg" "-c" "#2E3647"
+spawn-at-startup "fcitx5" "-d"
+spawn-at-startup "dunst"
+spawn-at-startup "slack"
+spawn-at-startup "vmware-view"
+spawn-at-startup "google-chrome-stable"
+spawn-at-startup "alacritty"
+// Wayland での動作は要確認
+spawn-at-startup "weylus" "--no-gui" "--try-nvenc" "--auto-start"
+// i3 では compton / pulseaudio --start / flameshot も起動していたが、
+// niri 自体が合成するので compton は不要、音声は pipewire、スクショは niri 内蔵を使う
+
+// ---------------------------------------------------------------
+// ワークスペース (i3 の $ws1-$ws4 相当)
+// 名前付きワークスペースは宣言した順に先頭へ並ぶので、Mod+1..4 がそのまま対応する
+// ---------------------------------------------------------------
+workspace "main"
+workspace "vm"
+workspace "chat"
+workspace "media"
+
+// ---------------------------------------------------------------
+// ウィンドウルール (i3 の assign / for_window 相当)
+// app-id は `niri msg windows` で確認できる
+// ---------------------------------------------------------------
+window-rule {
+    match app-id=r#"(?i)slack"#
+    open-on-workspace "chat"
+}
+
+window-rule {
+    match app-id=r#"(?i)vmware-view"#
+    open-on-workspace "vm"
+}
+
+window-rule {
+    match app-id=r#"(?i)vlc"#
+    open-on-workspace "media"
+}
+
+window-rule {
+    match app-id=r#"(?i)gimp"#
+    match app-id=r#"(?i)zoom"#
+    open-floating true
+}
+
+// 角を少し丸める
+window-rule {
+    geometry-corner-radius 4
+    clip-to-geometry true
+}
+
+// ---------------------------------------------------------------
+// キーバインド
+// Mod = Alt, Super = Win キー
+// Mod+Shift+/ で一覧を表示できる
+// ---------------------------------------------------------------
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // --- 起動 ---
+    Mod+Return hotkey-overlay-title="Terminal" { spawn "sh" "-c" "alacritty --working-directory=$HOME"; }
+    Mod+D hotkey-overlay-title="Launcher" { spawn "fuzzel"; }
+    // i3 の rofi -show window の代わりに、全ワークスペースの俯瞰表示
+    Mod+Shift+Tab { toggle-overview; }
+    Mod+Tab { focus-workspace-previous; }
+
+    Mod+Z hotkey-overlay-title="Restart fcitx5" { spawn "fcitx5" "-r" "-d"; }
+
+    // 音声入力: niri の stable 版にはキーを離したときのバインドがないのでトグル式にする
+    Super+L hotkey-overlay-title="Whisper PTT toggle" { spawn "sh" "-c" "f=$XDG_RUNTIME_DIR/whisper-ptt.on; if [ -e $f ]; then rm -f $f; ~/.local/bin/whisper-ptt-stop.sh; else touch $f; ~/.local/bin/whisper-ptt-start.sh; fi"; }
+
+    // --- ウィンドウ操作 ---
+    Mod+Shift+Q { close-window; }
+
+    // フォーカス移動: h/l は列の間、j/k は列の中
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-or-workspace-down; }
+    Mod+K     { focus-window-or-workspace-up; }
+    Mod+L     { focus-column-right; }
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Right { focus-column-right; }
+
+    // ウィンドウ移動
+    Mod+Shift+H     { move-column-left; }
+    Mod+Shift+J     { move-window-down-or-to-workspace-down; }
+    Mod+Shift+K     { move-window-up-or-to-workspace-up; }
+    Mod+Shift+L     { move-column-right; }
+    Mod+Shift+Left  { move-column-left; }
+    Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
+    Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Shift+Right { move-column-right; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+
+    // i3 の split v / split h 相当:
+    //   Mod+V: 左の列に入れて縦に積む / Mod+M: 列から出して独立させる
+    Mod+V { consume-or-expel-window-left; }
+    Mod+M { expel-window-from-column; }
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // i3: layout tabbed -> 列をタブ表示
+    Mod+W { toggle-column-tabbed-display; }
+
+    Mod+F { fullscreen-window; }
+    Mod+Shift+F { maximize-column; }
+    Mod+C { center-column; }
+    Mod+Ctrl+F { expand-column-to-available-width; }
+
+    Mod+Shift+Space { toggle-window-floating; }
+    Mod+Space { switch-focus-between-floating-and-tiling; }
+
+    // --- サイズ変更 (i3 の resize モードの代わり) ---
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R { reset-window-height; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // --- ワークスペース ---
+    Mod+1 { focus-workspace "main"; }
+    Mod+2 { focus-workspace "vm"; }
+    Mod+3 { focus-workspace "chat"; }
+    Mod+4 { focus-workspace "media"; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+0 { focus-workspace 10; }
+
+    Mod+Shift+1 { move-window-to-workspace "main"; }
+    Mod+Shift+2 { move-window-to-workspace "vm"; }
+    Mod+Shift+3 { move-window-to-workspace "chat"; }
+    Mod+Shift+4 { move-window-to-workspace "media"; }
+    Mod+Shift+5 { move-window-to-workspace 5; }
+    Mod+Shift+6 { move-window-to-workspace 6; }
+    Mod+Shift+7 { move-window-to-workspace 7; }
+    Mod+Shift+8 { move-window-to-workspace 8; }
+    Mod+Shift+9 { move-window-to-workspace 9; }
+    Mod+Shift+0 { move-window-to-workspace 10; }
+
+    Mod+Page_Down { focus-workspace-down; }
+    Mod+Page_Up   { focus-workspace-up; }
+
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+    Mod+WheelScrollRight { focus-column-right; }
+    Mod+WheelScrollLeft  { focus-column-left; }
+    Mod+Shift+WheelScrollDown { focus-column-right; }
+    Mod+Shift+WheelScrollUp   { focus-column-left; }
+
+    // --- モニタ ---
+    Mod+Ctrl+Left  { focus-monitor-left; }
+    Mod+Ctrl+Right { focus-monitor-right; }
+    Mod+Ctrl+Up    { focus-monitor-up; }
+    Mod+Ctrl+Down  { focus-monitor-down; }
+    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
+    Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
+
+    // --- スクリーンショット (flameshot の代わり) ---
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Mod+Print { screenshot-window; }
+
+    // --- システム ---
+    Mod+Ctrl+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f" "-c" "2E3647"; }
+    Mod+Shift+E { quit; }
+    Mod+Shift+P { power-off-monitors; }
+
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "10%-"; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "+5%"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "-5%"; }
+    XF86AudioMute        allow-when-locked=true { spawn "pactl" "set-sink-mute" "@DEFAULT_SINK@" "toggle"; }
+}

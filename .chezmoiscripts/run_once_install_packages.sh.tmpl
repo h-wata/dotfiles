@@ -161,6 +161,58 @@ fi
 mkdir -p $HOME/.local/share/rofi/themes
 cp $HOME/.local/share/rofi-themes-collection/themes/rounded-common.rasi $HOME/.local/share/rofi/themes/
 cp $HOME/.local/share/rofi-themes-collection/themes/rounded-nord-dark.rasi $HOME/.local/share/rofi/themes/
+
+# install niri (Wayland compositor) and companions
+cecho $cyan "Installing niri companions..."
+sudo apt install -y waybar fuzzel swaylock swaybg brightnessctl jq \
+    xdg-desktop-portal-gnome xdg-desktop-portal-gtk gnome-keyring
+. /etc/os-release
+if ! command -v niri &> /dev/null; then
+    if dpkg --compare-versions "$VERSION_ID" ge 25.10; then
+        cecho $cyan "Installing niri from PPA..."
+        sudo add-apt-repository -y ppa:duxlabs/dux-repo
+        sudo apt update
+        sudo apt install -y niri
+    else
+        cecho $cyan "Building niri from source..."
+        sudo apt install -y gcc clang libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev \
+            libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev \
+            libpipewire-0.3-dev libpango1.0-dev libdisplay-info-dev
+        if ! command -v cargo &> /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        fi
+        . "$HOME/.cargo/env"
+        NIRI_TAG=$(curl -s https://api.github.com/repos/niri-wm/niri/releases/latest | grep -Po '"tag_name": "\K[^"]*')
+        rm -rf /tmp/niri && git clone --depth 1 --branch "$NIRI_TAG" https://github.com/niri-wm/niri.git /tmp/niri
+        (cd /tmp/niri && cargo build --release)
+        sudo install -Dm755 /tmp/niri/target/release/niri /usr/bin/niri
+        sudo install -Dm755 /tmp/niri/resources/niri-session /usr/bin/niri-session
+        sudo install -Dm644 /tmp/niri/resources/niri.desktop /usr/share/wayland-sessions/niri.desktop
+        sudo install -Dm644 /tmp/niri/resources/niri-portals.conf /usr/share/xdg-desktop-portal/niri-portals.conf
+        sudo install -Dm644 /tmp/niri/resources/niri.service /usr/lib/systemd/user/niri.service
+        sudo install -Dm644 /tmp/niri/resources/niri-shutdown.target /usr/lib/systemd/user/niri-shutdown.target
+    fi
+else
+    cecho $green "niri is already installed"
+fi
+# X11 apps on niri
+if ! command -v xwayland-satellite &> /dev/null; then
+    if apt-cache show xwayland-satellite &> /dev/null; then
+        sudo apt install -y xwayland-satellite
+    else
+        cecho $cyan "Building xwayland-satellite from source..."
+        sudo apt install -y xwayland clang libxcb1-dev libxcb-cursor-dev libxcb-composite0-dev \
+            libxcb-res0-dev libxcb-xfixes0-dev
+        if ! command -v cargo &> /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        fi
+        . "$HOME/.cargo/env"
+        cargo install --locked xwayland-satellite
+        sudo install -Dm755 "$HOME/.cargo/bin/xwayland-satellite" /usr/local/bin/xwayland-satellite
+    fi
+else
+    cecho $green "xwayland-satellite is already installed"
+fi
 {{- end }}
 
 mkdir -p $HOME/work
