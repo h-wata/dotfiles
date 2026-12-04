@@ -23,8 +23,10 @@ input {
         tap
     }
 
-    // 新しいウィンドウにフォーカスを奪わせすぎない
-    focus-follows-mouse max-scroll-amount="0%"
+    // カーソルのあるウィンドウにフォーカス (i3 の focus_follows_mouse 相当)
+    focus-follows-mouse
+    // キーボードでフォーカスを移したらカーソルも追従させる
+    warp-mouse-to-focus
 }
 
 // ---------------------------------------------------------------
@@ -117,7 +119,6 @@ environment {
 // ---------------------------------------------------------------
 // 起動時に実行するもの (i3 の exec 相当)
 // ---------------------------------------------------------------
-spawn-at-startup "waybar"
 spawn-at-startup "swaybg" "-c" "#2E3647"
 spawn-at-startup "fcitx5" "-d"
 spawn-at-startup "dunst"
