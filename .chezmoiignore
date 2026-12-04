@@ -14,3 +14,7 @@
 .claude/plugins/marketplaces/
 .claude/.git/
 .claude/plugins/
+.claude/agents/
+.claude/skills/
+.claude/CLAUDE.md
+.claude/settings.json
