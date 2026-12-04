@@ -12,6 +12,8 @@ export FZF_CTRL_T_OPTS='--preview "bat  --color=always --style=header,grid --lin
 # export LIBGL_ALWAYS_SOFTWARE=1
 source /opt/ros/jazzy/setup.bash
 source ~/ros/install/setup.bash
+# rviz2 (Ogre/GLX) は Qt が wayland だと描画ウィンドウを作れないので X11 経由にする
+export QT_QPA_PLATFORM=xcb
 export EDITOR=nvim
 bind -f ~/.inputrc
 # export __NV_PRIME_RENDER_OFFLOAD=1
